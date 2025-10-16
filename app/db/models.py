@@ -1,7 +1,42 @@
 """SQLAlchemy database models"""
-from sqlalchemy import Column, String, Boolean, DateTime, Integer
+from sqlalchemy import Column, String, Boolean, DateTime, Integer, ForeignKey, Enum
 from datetime import datetime
+import enum
 from .base import Base
+
+
+class ExperimentStatus(enum.Enum):
+    """Experiment status enumeration
+    
+    Using enum to ensure type safety and prevent typos in status values.
+    Considered adding CANCELLED status but keeping it simple for now.
+    """
+    PENDING = "pending"
+    ACTIVE = "active"
+    COMPLETED = "completed"
+
+
+class Experiment(Base):
+    """Store A/B testing experiment metadata
+    
+    Store both winner_variant and winner_phrase for clarity.
+    Could derive winner_phrase from variant, but this makes queries easier.
+    """
+    __tablename__ = "experiments"
+    
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String, nullable=False)
+    variant_a_phrase = Column(String, nullable=False)  # Current champion phrase
+    variant_b_phrase = Column(String, nullable=False)  # New phrase to test
+    status = Column(Enum(ExperimentStatus), default=ExperimentStatus.PENDING, nullable=False)
+    target_runs = Column(Integer, nullable=False, default=100)
+    created_at = Column(DateTime, default=datetime.now, nullable=False)
+    completed_at = Column(DateTime, nullable=True)
+    winner_variant = Column(String, nullable=True)  # 'A' or 'B'
+    winner_phrase = Column(String, nullable=True)  # The actual winning phrase
+    
+    def __repr__(self) -> str:
+        return f"<Experiment(id={self.id}, name={self.name}, status={self.status.value})>"
 
 
 class ChampionPhrase(Base):
@@ -26,6 +61,10 @@ class AffirmationResult(Base):
     created_at = Column(DateTime, default=datetime.now, nullable=False)
     callback_received_at = Column(DateTime, nullable=True)
     
+    # A/B Testing fields - nullable for backward compatibility with existing data
+    experiment_id = Column(Integer, ForeignKey("experiments.id"), nullable=True, index=True)
+    variant_used = Column(String, nullable=True)  # 'A' or 'B'
+    
     def __repr__(self) -> str:
-        return f"<AffirmationResult(id={self.affirmation_id}, joy={self.joy_sparked})>"
+        return f"<AffirmationResult(id={self.affirmation_id}, joy={self.joy_sparked}, variant={self.variant_used})>"
 

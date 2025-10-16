@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from .api.routes import router
 from .db.base import Base
 from .db.session import engine, SessionLocal
-from .db.models import ChampionPhrase
+from .db.models import ChampionPhrase, Experiment
 
 
 @asynccontextmanager
